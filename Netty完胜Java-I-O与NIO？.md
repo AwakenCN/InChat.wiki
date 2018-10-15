@@ -50,7 +50,7 @@ while((request = in.readLine()) != null){
 
 * 其只能同时处理一个连接，要管理多个并发客户端，需要为每个新的客户端Socket创建一个新的Thread。（如下图所示）
 
-![图片描述][1]
+![图一](https://segmentfault.com/img/bVbh8A1?w=593&h=384)
 
 > 那么你或许可以考虑到以下几点影响？
 
@@ -74,7 +74,7 @@ while((request = in.readLine()) != null){
 
 > 使用Selector的非阻塞I/O
 
-![图片描述][2]
+![图二](https://segmentfault.com/img/bVbh8BW?w=593&h=489)
 
 * 上图是一种非阻塞设计，Java.nio.channels.Selector是Java的非阻塞I/O实现的关键。
 * 它使用了事件通知API以确定在一组非阻塞套接字中有哪些已经就绪能够进行I/O相关的操作。
@@ -92,15 +92,7 @@ while((request = in.readLine()) != null){
 ## 相关项目 By GitHub
 
 项目名：InChat
+
 项目地址：https://github.com/UncleCatMySelf/InChat
+
 项目介绍：基于Netty4与SpringBoot，聊天室WebSocket（文字图片）加API调用Netty长链接执行发送消息（在线数、用户列表）、Iot物联网-MQTT协议、TCP/IP协议单片机通信，异步存储聊天数据 
-
-----------
-如果本文对你有所帮助，欢迎关注个人技术公众号
-
-![图片描述][3]
-
-
-  [1]: /img/bVbh8A1
-  [2]: /img/bVbh8BW
-  [3]: /img/bVbfb6O
