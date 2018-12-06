@@ -1,6 +1,6 @@
 接下来我们将展示如何构建一个基于Netty的客户端和服务器，程序很简单：客户端将消息发送给服务器，而服务器再将消息回送给客户端，这将是一个对你而言很重要的第一个netty的实践经验。
 
-1、设置开发环境
+## 1、设置开发环境
 
 编译和运行，我们需要准备JDK和Apache Maven工具，这里建议大家使用Java的集成开发环境（IDE）。
 
@@ -10,21 +10,21 @@
 
 有关安装说明：
 
-——将环境变量JAVA_HOME设置为你的JDK安装位置
+* 将环境变量JAVA_HOME设置为你的JDK安装位置
 
-——将%JAVA_HOME%\bin添加到你的执行路径
+* 将%JAVA_HOME%\bin添加到你的执行路径
 
 下面是使用最广泛的Java IDE，都可以免费获取
 
-——Eclipse——www.eclipse.org
+* Eclipse——www.eclipse.org
 
-——NetBeans——https://netbeans.org
+* NetBeans——https://netbeans.org
 
-——Intellij IDEA Community Edition——www.jetbrains.com
+* Intellij IDEA Community Edition——www.jetbrains.com
 
 有关MAVEN的安装也与Java JDK安装类似
 
-2、Netty客户端/服务器概览
+## 2、Netty客户端/服务器概览
 
 图2-1展示了我们将要编写的Echo客户端和服务器应用程序，即使可能我们要编写基于Web的用于被浏览器访问的应用程序，但是通过同时实现客户端和服务器，你一定能更加全面地理解Netty的API。
 ![输入图片说明](https://gitee.com/uploads/images/2018/0207/195736_d1cba2b9_1444181.png "屏幕截图.png")
@@ -34,25 +34,25 @@
 
 Echo客户端和服务器之间的交互非常简单，其本身也充分体现了客户端/服务器系统中典型的请求-响应交互模式。
 
-3、编写Echo服务器
+## 3、编写Echo服务器
 
 所有的Netty服务器都需要以下两个部分：
 
-——至少一个ChannelHandler——该组件实现了服务器对从客户端接收的数据的处理，即它的业务逻辑。
+* 至少一个ChannelHandler——该组件实现了服务器对从客户端接收的数据的处理，即它的业务逻辑。
 
-——引导——配置服务器的启动代码，将服务器绑定到它要监听连接请求的端口上。
+* 引导——配置服务器的启动代码，将服务器绑定到它要监听连接请求的端口上。
 
 我们的服务器会响应传入的消息，需要实现ChannelInboundHandler接口，用来定义响应入站事件的方法，对于此应用而言只需要用到少量的这些方法，所以继承ChannelInboundHandlerAdapter类就足够了，它提供了ChannelInboundHandler的默认实现。
 
-——channelRead（）：对于每个传入的消息都要调用
+* channelRead（）：对于每个传入的消息都要调用
 
-——channelReadComplete（）：通知ChannelInboundHandler最后一次对channelRead（）的调用时当前批量读取中的最后一条消息
+* channelReadComplete（）：通知ChannelInboundHandler最后一次对channelRead（）的调用时当前批量读取中的最后一条消息
 
-——exceptionCaught（）：在读取操作期间，有异常跑出会调用
+* exceptionCaught（）：在读取操作期间，有异常跑出会调用
 
 代码清单2-1，展示Echo服务器的ChannelHandler实现EchoServerHandler。
 
-```
+```java
 @ChannelHandler.Sharable    //标示一个ChannelHandler可以被多个Channel安全地共享
 public class EchoServerHandler extends ChannelInboundHandlerAdapter{
 
@@ -87,24 +87,24 @@ ChannelInboundHandlerAdapter有一个直观的API，并且它的每个方法都�
 
 除了ChannelInboundHandlerAdapter之外，还有很多需要学习的ChannelHandler的子类型和实现。
 
-——针对不同类型的事件调用ChannelHandler
+* 针对不同类型的事件调用ChannelHandler
 
-——应用程序通过实现或者扩展ChannelHandler来挂钩到事件的生命周期，并且提供自定义的应用程序逻辑
+* 应用程序通过实现或者扩展ChannelHandler来挂钩到事件的生命周期，并且提供自定义的应用程序逻辑
 
-——在架构上，ChannelHandler有助于保持业务逻辑与网络处理代码的分离，这简化了开发过程，因为代码必须不断地演化以响应不断变化的需求
+* 在架构上，ChannelHandler有助于保持业务逻辑与网络处理代码的分离，这简化了开发过程，因为代码必须不断地演化以响应不断变化的需求
 
 在讨论过EchoServerHandler实现的核心业务逻辑之后，我们现在可以讨论引导服务器本身的过程：
 
-——绑定到服务器将在其上监听并接受请求的端口
+* 绑定到服务器将在其上监听并接受请求的端口
 
-——配置Channel，以将有关的入站消息通知给EchoServerHandler实例
+* 配置Channel，以将有关的入站消息通知给EchoServerHandler实例
 
 传输：
 
 在网络协议的标准多层视图中，传输层提供了端到端的或者主机到主机的通信服务。
 
 因特网通信是建立在TCP传输之上的，除了一些由Java NIO实现提供的服务器端性能增强之外，NIO传输大多数时候指的就是TCP传输。
-```
+```java
 public class EchoServer {
 
     private final int port;
@@ -158,23 +158,23 @@ public class EchoServer {
 
 让我们回顾一下服务器中的重要步骤：
 
-——EchoServerHandler实现了业务逻辑
+* EchoServerHandler实现了业务逻辑
 
-——main()方法引导了服务器
+* main()方法引导了服务器
 
 引导过程中所需的步骤：
 
-——创建一个ServerBootstrap的实例以引导和绑定服务器
+* 创建一个ServerBootstrap的实例以引导和绑定服务器
 
-——创建并分配一个NioEventLoopGroup实例以进行事件的处理，如接受新连接以及读/写数据
+* 创建并分配一个NioEventLoopGroup实例以进行事件的处理，如接受新连接以及读/写数据
 
-——指定服务器绑定的本地的InetSocketAddress
+* 指定服务器绑定的本地的InetSocketAddress
 
-——使用一个EchoServerHandler的实例初始化每一个新的Channel
+* 使用一个EchoServerHandler的实例初始化每一个新的Channel
 
-——调用ServerBootstrap.bing()方法以绑定服务器
+* 调用ServerBootstrap.bing()方法以绑定服务器
 
-4、编写Echo客户端
+## 4、编写Echo客户端
 
 1、连接到服务器
 2、发送一个或者多个消息
@@ -185,11 +185,11 @@ public class EchoServer {
 
 客户端将拥有一个用来处理数据的ChannelInboundHandler，在这个场景下，将扩展SimpleChannelInboundHandler类以处理所有必须的任务。如代码清单2-3，要求重写下面的方法：
 
-——channelActive（）：在到服务器的连接已经建立之后将被调用
+* channelActive（）：在到服务器的连接已经建立之后将被调用
 
-——channelRead（）：当从服务器接收到一条消息时被调用
+* channelRead（）：当从服务器接收到一条消息时被调用
 
-——exceptionCaught（）：在处理过程中引发异常时被调用
+* exceptionCaught（）：在处理过程中引发异常时被调用
 
 ```
 @ChannelHandler.Sharable    //标记该类的实例可以被多个Channel共享
@@ -229,7 +229,7 @@ public class EchoClientHandler extends SimpleChannelInboundHandler<ByteBuf>{
 
 重写了exceptionCaught（）。如同在EchoServerHandler（见代码清单2-2）中所示，记录Throwable，关闭Channel，在这个场景下，终止到服务器的连接。
 
-SimpleChannelInboundHandler与ChannelLnboundHandler
+> SimpleChannelInboundHandler与ChannelLnboundHandler
 
 为什么我们在客户端使用的是SimpleChannelInboundHandler，而不是在EchoServerHandler中所使用的ChannelInboundHandlerAdapter呢？这两个因素的相互作用有关：业务逻辑如何处理消息以及Netty如何管理资源
 
@@ -240,7 +240,7 @@ SimpleChannelInboundHandler与ChannelLnboundHandler
 消息在EchoServerHandler的channelReadComplete（）方法中，当writeAndFlush（）方法被调用时被释放。
 
 引导客户端类似于引导服务器，不同的是，客户端是使用主机和端口参数来连接远程地址，也就是这里的Echo服务器的地址，而不是绑定到一个一直被监听的端口。
-```
+```java
 public class EchoClient {
 
     private final String host;
@@ -286,35 +286,21 @@ public class EchoClient {
 
 注意，你可以在客户端和服务器上分别使用不同的传输。在服务器端使用NIO传输，而在客户端使用OIO传输。
 
-——为初始化客户端，创建了一个Bootstrap实例
+* 为初始化客户端，创建了一个Bootstrap实例
 
-——为进行事件处理分配了一个NioEventLoopGroup实例，其中事件处理包括创建新的连接以及处理入站和出站数据
+* 为进行事件处理分配了一个NioEventLoopGroup实例，其中事件处理包括创建新的连接以及处理入站和出站数据
 
-——为服务器连接创建了一个InetSocketAddress实例
+* 为服务器连接创建了一个InetSocketAddress实例
 
-——当连接被建立时，一个EchoClientHandler实例会被安装到（该Channel的）ChannelPipeline中
+* 当连接被建立时，一个EchoClientHandler实例会被安装到（该Channel的）ChannelPipeline中
 
-——在一切都设置完成后，调用Bootstrap.connect()方法连接到远程节点
+* 在一切都设置完成后，调用Bootstrap.connect()方法连接到远程节点
 
 
 在本节中虽然只是一个简单的应用程序，  但是它可以伸缩到支持数千并发连接——每秒可以比普通的基于套接字的Java应用程序处理多得多的消息。
 
 
-深入地了解Netty对于关注点分离的架构原则的支持，通过提供正确的抽象来解耦业务逻辑和网络编程逻辑。
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+**深入地了解Netty对于关注点分离的架构原则的支持，通过提供正确的抽象来解耦业务逻辑和网络编程逻辑。**
 
 
 
