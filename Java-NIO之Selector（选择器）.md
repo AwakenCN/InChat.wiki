@@ -139,6 +139,152 @@ SelectionKey key = channel.register(selector,SelectionKey.OP_READ,theObject);
 
 > select()方法介绍：
 
+在刚初始化的Selector对象中，这三个集合都是空的，通过Selector的select()方法可以选择已经准备就绪的通道（这些通道包含你感兴趣的事件）。比如你对读就绪的通道感兴趣，那么select()方法就会返回读事件已经就绪的那些通道。下面是Selector几个重载的select（）方法：
+
+* int select（）：阻塞到至少有一个通道在你注册的事件上就绪了。
+* int select（long timeout）：和select（）一样，但最长阻塞时间为timeout毫秒。
+* int selectNow（）：非阻塞，只要有通道就绪就离开返回。
+
+**select()方法返回的int值表示有多少通道已经就绪，是自上次调用select()方法后有多少通道变成就绪状态。之前在select()调用时进入就绪的通道不会在本次调用中被记入，而在前一次select()调用进入就绪但现在已经不在处于就绪的通道也不会被记入。**
+
+例如：首次调用select()方法，如果有一个通道变成就绪状态，返回了1，若再次调用select(）方法，如果另一个通道就绪了，它会再次返回1.如果对第一个就绪的channel没有做任何操作，现在就有两个就绪的通道，但在每次select方法调用之间，只有一个通道就绪了。
+
+**一旦调用select(）方法，并且返回值不为0时，则可以通过调用Selector的SelectedKeys()方法来访问已选择键集合。**
+
+### 5、停止选择的方法
+
+选择器执行选择的过程，系统底层会依次询问每个通道是否已经就绪，这个过程可能会造成调用线程进入阻塞状态，那么我们有以下三种方式可以唤醒在select()方法中阻塞的线程。
+
+* wakeup()方法：通过调用Selector对象的wakeup()方法让处在阻塞状态的select()方法立刻返回
+
+该方法使得选择器上的第一个还没有返回的选择操作立即返回。如果当前没有进行中的选择操作，那么下一次对select()方法的一次调用将立即返回。
+
+* close()方法：通过close()方法关闭Selector
+
+该方法使得任何一个在选择操作中阻塞的线程都被唤醒，同时使得注册到该Selector的所有Channel被注销，所有的键将被取消，但是Channel本身并不会关闭。
+
+ ## Demo
+
+```java
+package com.github.myself;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.Selector;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
+import java.util.Iterator;
+import java.util.Set;
+
+/**
+ * Created by MySelf on 2018/12/17.
+ */
+public class WebServer {
+
+    public static void main(String[] args) {
+        try {
+            ServerSocketChannel ssc = ServerSocketChannel.open();
+            ssc.socket().bind(new InetSocketAddress("127.0.0.1",8900));
+            //设定为非阻塞
+            ssc.configureBlocking(false);
+
+            Selector selector = Selector.open();
+            //注册channel，并且指定感兴趣的事件是Accept(接收)
+            ssc.register(selector, SelectionKey.OP_ACCEPT);
+
+            ByteBuffer readBuff = ByteBuffer.allocate(1024);
+            ByteBuffer writeBuff = ByteBuffer.allocate(128);
+            writeBuff.put("received".getBytes());
+            writeBuff.flip();
+            int a = 1;
+
+            while (true){
+                int nReady = selector.select();
+                Set<SelectionKey> keys = selector.selectedKeys();
+                Iterator<SelectionKey> it = keys.iterator();
+
+                while (it.hasNext()){
+                    a++;
+                    SelectionKey key = it.next();
+                    it.remove();
+                    System.out.println("----");
+                    if (key.isAcceptable()) {
+                        //创建新的连接，并且把链接注册到selector上
+                        //声明这个channel只对读操作感兴趣
+                        SocketChannel socketChannel = ssc.accept();
+                        socketChannel.configureBlocking(false);
+                        socketChannel.register(selector, SelectionKey.OP_READ);
+                        System.out.println("Acceptable");
+                    }else if (key.isConnectable()){
+                        System.out.println("Connect");
+                    }else if(key.isReadable()){
+                        SocketChannel socketChannel = (SocketChannel)key.channel();
+                        readBuff.clear();
+                        socketChannel.read(readBuff);
+                        readBuff.flip();
+                        System.out.println("received:"+new String(readBuff.array()));
+                        key.interestOps(SelectionKey.OP_WRITE);
+                        System.out.println("Readable");
+                    }else if(key.isWritable()){
+                        writeBuff.rewind();
+                        SocketChannel socketChannel = (SocketChannel)key.channel();
+                        socketChannel.write(writeBuff);
+                        key.interestOps(SelectionKey.OP_READ);
+                        System.out.println("Writable");
+                    }
+                }
+            }
+        }catch (IOException e){
+            e.printStackTrace();
+        }
+    }
+}
+```
+
+客户端
+
+```java
+package com.github.myself;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.channels.SocketChannel;
+
+/**
+ * Created by MySelf on 2018/12/17.
+ */
+public class WebClient {
+
+    public static void main(String[] args) throws IOException {
+        try {
+            SocketChannel socketChannel = SocketChannel.open();
+            socketChannel.connect(new InetSocketAddress("127.0.0.1",8900));
+
+            ByteBuffer writeBuffer = ByteBuffer.allocate(32);
+            ByteBuffer readBuffer = ByteBuffer.allocate(32);
+
+            writeBuffer.put("hello".getBytes());
+            writeBuffer.flip();
+            while (true){
+//            for (int i=0;i<5;i++){
+                writeBuffer.rewind();
+                socketChannel.write(writeBuffer);
+                readBuffer.clear();
+                socketChannel.read(readBuffer);
+                readBuffer.flip();
+                System.out.println(new String(readBuffer.array()));
+            }
+        }catch (IOException e){
+            e.printStackTrace();
+        }
+    }
+
+}
+```
+
 
 
 
